@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HexCore | Virtual CPU & Hardware Debugger</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="1" />
+                <rect x="9" y="9" width="6" height="6" />
+                <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+            </svg>
+            <div>
+                <h1>HexCore</h1>
+                <span class="subtitle">4KB Virtual CPU &amp; Hardware Debugger</span>
+            </div>
+        </div>
+
+        <div class="telemetry" aria-live="polite">
+            <div class="tele-item">
+                <span class="tele-label">STATE</span>
+                <span id="status-badge" class="badge badge-idle">READY</span>
+            </div>
+            <div class="tele-item">
+                <span class="tele-label">CYCLES</span>
+                <span id="cycle-count" class="mono">0</span>
+            </div>
+            <div class="tele-item">
+                <span class="tele-label">LAST OP</span>
+                <span id="last-op" class="mono accent-green">READY</span>
+            </div>
+        </div>
+
+        <div class="top-actions">
+            <button id="btn-tests" class="btn btn-ghost" type="button" title="Run CPU and Assembler self-tests">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>Self-Test</span>
+            </button>
+            <button id="btn-share" class="btn btn-ghost" type="button" title="Copy shareable URL with current code">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                <span>Share</span>
+            </button>
+            <button id="btn-docs" class="btn btn-ghost" type="button" title="Toggle ISA reference">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+                <span>ISA Docs</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="workbench">
+        <section class="panel editor-panel">
+            <div class="panel-header">
+                <h2>Assembly Editor</h2>
+                <select id="preset-select" aria-label="Load preset program">
+                    <option value="matrix">Matrix Rain (Live Loop)</option>
+                    <option value="gradient">16-Color Diagonal Gradient</option>
+                    <option value="painter">Pixel Painter (WASD / Arrows)</option>
+                    <option value="snake">Playable Snake (WASD / Arrows)</option>
+                </select>
+            </div>
+
+            <div class="toolbar">
+                <button id="btn-assemble" class="btn btn-primary" type="button">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <path
+                            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                    </svg>
+                    <span>Assemble</span>
+                </button>
+                <button id="btn-run" class="btn btn-success" type="button">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    <span id="run-label">Run</span>
+                </button>
+                <button id="btn-step" class="btn btn-secondary" type="button">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <polygon points="5 4 15 12 5 20 5 4" />
+                        <line x1="19" y1="5" x2="19" y2="19" />
+                    </svg>
+                    <span>Step</span>
+                </button>
+                <button id="btn-reset" class="btn btn-secondary" type="button">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <polyline points="1 4 1 10 7 10" />
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                    </svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+
+            <textarea id="code-editor" spellcheck="false" aria-label="Assembly source code"></textarea>
+            <div id="assembler-output" class="console-bar" role="status">Ready to assemble.</div>
+        </section>
+
+        <section class="panel hardware-panel">
+            <div class="panel-header">
+                <h2>CPU Registers &amp; Flags</h2>
+                <span class="mono muted">16-bit Regs / 4KB RAM</span>
+            </div>
+
+            <div class="registers-grid">
+                <div class="reg-card"><span class="reg-name">A</span><span id="reg-a"
+                        class="reg-val mono">0x0000</span><span id="reg-a-dec" class="reg-dec mono">0</span></div>
+                <div class="reg-card"><span class="reg-name">B</span><span id="reg-b"
+                        class="reg-val mono">0x0000</span><span id="reg-b-dec" class="reg-dec mono">0</span></div>
+                <div class="reg-card"><span class="reg-name">C</span><span id="reg-c"
+                        class="reg-val mono">0x0000</span><span id="reg-c-dec" class="reg-dec mono">0</span></div>
+                <div class="reg-card"><span class="reg-name">D</span><span id="reg-d"
+                        class="reg-val mono">0x0000</span><span id="reg-d-dec" class="reg-dec mono">0</span></div>
+                <div class="reg-card"><span class="reg-name">PC</span><span id="reg-pc"
+                        class="reg-val mono accent-green">0x0000</span><span id="reg-pc-dec"
+                        class="reg-dec mono">0</span></div>
+                <div class="reg-card"><span class="reg-name">SP</span><span id="reg-sp"
+                        class="reg-val mono">0x0BFF</span><span id="reg-sp-dec" class="reg-dec mono">3071</span></div>
+            </div>
+
+            <div class="flags-row">
+                <div class="flag-box"><span>ZERO (Z)</span><span id="flag-z" class="flag-pill">0</span></div>
+                <div class="flag-box"><span>CARRY (C)</span><span id="flag-c" class="flag-pill">0</span></div>
+                <div class="flag-box"><span>KEY (0x0BFF)</span><span id="key-val" class="flag-pill mono">0x00</span>
+                </div>
+            </div>
+
+            <div class="panel-header memory-header">
+                <h2>Memory Hex Inspector</h2>
+                <div class="mem-tabs">
+                    <button class="mem-tab active" data-page="auto" type="button">Follow PC</button>
+                    <button class="mem-tab" data-page="0x0000" type="button">0x0000</button>
+                    <button class="mem-tab" data-page="0x0B00" type="button">Stack</button>
+                    <button class="mem-tab" data-page="0x0C00" type="button">VRAM</button>
+                </div>
+            </div>
+
+            <div id="hex-grid" class="hex-grid mono" aria-label="Memory hex dump"></div>
+        </section>
+
+        <section class="panel display-panel">
+            <div class="panel-header">
+                <h2>Video RAM Display (32x32)</h2>
+                <span class="mono muted">0x0C00 - 0x0FFF</span>
+            </div>
+
+            <div class="canvas-wrap">
+                <canvas id="vram-canvas" width="32" height="32"></canvas>
+            </div>
+
+            <div class="clock-control">
+                <div class="clock-label">
+                    <span>Clock Speed</span>
+                    <span id="clock-readout" class="mono accent-green">60,000 Hz</span>
+                </div>
+                <input id="clock-slider" type="range" min="0" max="100" value="80" aria-label="CPU clock speed">
+                <div class="clock-scale mono muted">
+                    <span>1 Hz</span>
+                    <span>1 kHz</span>
+                    <span>100 kHz</span>
+                </div>
+            </div>
+
+            <div class="dpad-section">
+                <span class="tele-label">KEYBOARD INPUT (0x0BFF) - WASD / ARROWS</span>
+                <div class="dpad" role="group" aria-label="Virtual directional input">
+                    <div></div>
+                    <button class="btn btn-secondary dpad-btn" data-key="1" type="button" aria-label="Up">W</button>
+                    <div></div>
+                    <button class="btn btn-secondary dpad-btn" data-key="4" type="button" aria-label="Left">A</button>
+                    <button class="btn btn-secondary dpad-btn" data-key="3" type="button" aria-label="Down">S</button>
+                    <button class="btn btn-secondary dpad-btn" data-key="2" type="button" aria-label="Right">D</button>
+                </div>
+                <button class="btn btn-ghost space-btn" data-key="5" type="button">Space (Action / Color)</button>
+            </div>
+        </section>
+    </main>
+
+    <aside id="docs-drawer" class="docs-drawer hidden" aria-label="Instruction Set Reference">
+        <div class="docs-header">
+            <h2>HexCore ISA Reference</h2>
+            <button id="btn-close-docs" class="btn btn-ghost" type="button">Close</button>
+        </div>
+        <div class="docs-body">
+            <h3>Memory Map</h3>
+            <ul>
+                <li><code>0x0000 - 0x0AFF</code>: Program &amp; Data RAM (2,816 B)</li>
+                <li><code>0x0B00 - 0x0BFE</code>: Call Stack (grows down from <code>0x0BFF</code>)</li>
+                <li><code>0x0BFF</code>: Keyboard Register (<code>1=U, 2=R, 3=D, 4=L, 5=Space</code>)</li>
+                <li><code>0x0C00 - 0x0FFF</code>: Video RAM (32x32 pixels, values <code>0..15</code>)</li>
+            </ul>
+            <h3>Instructions</h3>
+            <ul>
+                <li><code>LOAD R, val</code>: Set register <code>A..D</code> to 16-bit value or label</li>
+                <li><code>MOV R1, R2</code>: Copy <code>R2</code> into <code>R1</code></li>
+                <li><code>LOADM R1, [R2]</code>: Read byte at address <code>R2</code> into <code>R1</code></li>
+                <li><code>STOREM [R1], R2</code>: Write low byte of <code>R2</code> to address <code>R1</code></li>
+                <li><code>ADD / SUB / CMP</code>: Math or compare (sets <code>Z</code> and <code>C</code> flags)</li>
+                <li><code>AND / SHL / SHR</code>: Bitwise mask and shifts</li>
+                <li><code>JMP / JZ / JNZ / JC</code>: Jump unconditionally or on flags</li>
+                <li><code>PUSH / POP / CALL / RET</code>: Stack &amp; subroutine calls</li>
+                <li><code>RAND R</code>: Random 0..255 into register <code>R</code></li>
+                <li><code>NOP / HALT</code>: No-op or stop CPU execution</li>
+            </ul>
+        </div>
+    </aside>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
